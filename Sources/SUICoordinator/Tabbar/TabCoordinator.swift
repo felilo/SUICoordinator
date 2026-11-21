@@ -63,6 +63,9 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
     // Mutable current-page is the only `var` that needs @MainActor isolation.
     // It is stored separately so `nonisolated init` never touches it.
     private var _currentPage: Page?
+    /// `true` once `currentPage` has been assigned. Lets an explicit `nil` stay `nil`
+    /// instead of falling back to the initial page.
+    @ObservationIgnored private var hasAssignedCurrentPage = false
 
     // ---------------------------------------------------------
     // MARK: TabCoordinatorType computed wrappers
@@ -71,8 +74,15 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
     
 
     public var currentPage: Page? {
-        get { _currentPage ?? _initialCurrentPage }
-        set { _currentPage = newValue }
+        get {
+            // Always read `_currentPage` so observers register, even before the first assignment.
+            let value = _currentPage
+            return hasAssignedCurrentPage ? value : _initialCurrentPage
+        }
+        set {
+            _currentPage = newValue
+            hasAssignedCurrentPage = true
+        }
     }
 
     public var viewContainer: @MainActor @Sendable (TabCoordinator<Page>) -> Page.View {
