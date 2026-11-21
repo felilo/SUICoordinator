@@ -62,7 +62,12 @@ struct RouterView<C: CoordinatorType>: View {
                 if coordinator.isTabCoordinable == true {
                     view
                 } else {
+                    
+#if os(macOS)
+                    navigationStackMacOS(rootView: view)
+#else
                     addSheetTo(view: navigationStack(rootView: view))
+#endif
                 }
             } else {
                 Color.white.opacity(0.01)
@@ -77,13 +82,13 @@ struct RouterView<C: CoordinatorType>: View {
             view.sheetCoordinator(
                 coordinator: router.sheetCoordinator,
                 coordinatorType: { [weak coordinator] in return coordinator },
-                onDissmis: { index in Task { @MainActor [weak router] in
+                onDissmis: { index in Task { @MainActor [weak router = router] in
                     guard let router else { return }
                     if !router.isCoordinator {
                         await router.removeItemFromSheetCoordinator(at: index)
                     }
                 }},
-                onDisappear: { index in Task { @MainActor [weak router] in
+                onDisappear: { index in Task { @MainActor [weak router = router] in
                     guard let router else { return }
                     if router.isCoordinator {
                         await router.sheetDidDismiss.send(())
@@ -106,6 +111,33 @@ struct RouterView<C: CoordinatorType>: View {
                         .environment(\.coordinator, coordinator)
                         .navigationDestination(for: C.Route.self) {
                             $0.onDisappear { Task{
+                                if popOccurred { await viewModel?.didPop.send(()) }
+                                popOccurred = false
+                            }}.environment(\.coordinator, coordinator)
+                        }
+                })
+            .transaction { $0.disablesAnimations = !router.animated }
+            .onChange(of: router.items) { oldValue, newValue in
+                if newValue.count < oldValue.count { popOccurred = true }
+                onChangeItems()
+            }
+        }
+    }
+    
+    // --------------------------------------------------------------------
+    // MARK: MacOS
+    // --------------------------------------------------------------------
+    
+    @ViewBuilder
+    private func navigationStackMacOS(rootView: (some View)?) -> some View {
+        if let router = viewModel {
+            NavigationStack(
+                path: Binding(get: { router.items }, set: { router.items = $0 }),
+                root: {
+                    addSheetTo(view: rootView)
+                        .environment(\.coordinator, coordinator)
+                        .navigationDestination(for: C.Route.self) {
+                            addSheetTo(view: $0).onDisappear { Task{
                                 if popOccurred { await viewModel?.didPop.send(()) }
                                 popOccurred = false
                             }}.environment(\.coordinator, coordinator)
