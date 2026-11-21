@@ -67,7 +67,8 @@ struct SheetCoordinatorView: ViewModifier {
             .environment(\.coordinator, item.isCoordinator ? nil : coordinatorType?())
             .asAnyView()
             .accessibilityAddTraits(.isModal)
-            .onDisappear { onDisappear?("\(index)")}
+            .onAppear { coordinator.visibleItemIDs.insert(item.id) }
+            .onDisappear { handleContentDisappear(of: item, at: index) }
             .sheetCoordinator(
                 coordinator: coordinator,
                 index: coordinator.getNextIndex(index),
@@ -77,6 +78,22 @@ struct SheetCoordinatorView: ViewModifier {
                 onDidLoad: onDidLoad
             )
         return addSheet(to: view, with: item.presentationStyle)
+    }
+    
+    /// Reports that a sheet's content disappeared, unless it came straight back.
+    ///
+    /// SwiftUI can report a disappear immediately followed by an appear for content that is
+    /// still presented (seen with a coordinator sheet presented from a split view that is
+    /// itself inside a full-screen cover). Treating that as a dismissal would remove the
+    /// item, and the sheet would vanish. So the report is deferred by one hop and dropped if
+    /// the content has appeared again in the meantime.
+    private func handleContentDisappear(of item: SheetItem<Value>, at index: Int) {
+        coordinator.visibleItemIDs.remove(item.id)
+        Task { @MainActor in
+            await Task.yield()
+            guard !coordinator.visibleItemIDs.contains(item.id) else { return }
+            onDisappear?("\(index)")
+        }
     }
     
     @ViewBuilder
