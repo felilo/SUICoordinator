@@ -83,7 +83,7 @@ public protocol TabCoordinatorType: Observable, AnyObject {
     ///
     /// This property tracks the active tab and should be updated when the user switches tabs.
     /// Changes to this property should trigger UI updates in the tab interface.
-    var currentPage: Page { get set }
+    var currentPage: Page? { get set }
 
     /// An async stream that emits badge updates for specific pages.
     ///

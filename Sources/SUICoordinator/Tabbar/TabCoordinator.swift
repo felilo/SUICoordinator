@@ -56,7 +56,7 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
     /// which Swift permits writing from a `nonisolated` context.
     @ObservationIgnored private let _presentationStyle: TransitionPresentationStyle
     @ObservationIgnored private let _initialPages: [Page]
-    @ObservationIgnored private let _initialCurrentPage: Page
+    @ObservationIgnored private let _initialCurrentPage: Page?
     @ObservationIgnored private let _viewContainer: @MainActor @Sendable (TabCoordinator<Page>) -> Page.View
     private let (stream, continuation) = AsyncStream.makeStream(of: (String?, Page).self)
 
@@ -70,7 +70,7 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
 
     
 
-    public var currentPage: Page {
+    public var currentPage: Page? {
         get { _currentPage ?? _initialCurrentPage }
         set { _currentPage = newValue }
     }
@@ -85,7 +85,7 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
 
     public nonisolated init(
         pages: [Page],
-        currentPage: Page,
+        currentPage: Page?,
         presentationStyle: TransitionPresentationStyle = .sheet,
         viewContainer: @escaping @MainActor @Sendable (TabCoordinator<Page>) -> Page.View
     ) {
@@ -121,8 +121,10 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
     }
 
     open func getCoordinatorSelected() throws -> AnyCoordinatorType {
-        guard let index = children.firstIndex(where: { $0.tagId == "\(currentPage.id)" })
-        else { throw TabCoordinatorError.coordinatorSelected }
+        guard let currentPage, let index = children.firstIndex(where: { $0.tagId == "\(currentPage.id)" })
+        else {
+            throw TabCoordinatorError.coordinatorSelected
+        }
         return children[index]
     }
 
