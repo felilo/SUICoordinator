@@ -87,7 +87,8 @@ extension CoordinatorType {
         if value?.children.last == nil {
             return value
         } else if let value = value, let tabCoordinator = getTabCoordinable(value) {
-            return try topCoordinator(pCoordinator: try tabCoordinator.getCoordinatorSelected())
+            var selected: AnyCoordinatorType? = try tabCoordinator.getCoordinatorSelected()
+            return try getDeepCoordinator(from: &selected)
         } else {
             var last = value?.children.last
             return try getDeepCoordinator(from: &last)
