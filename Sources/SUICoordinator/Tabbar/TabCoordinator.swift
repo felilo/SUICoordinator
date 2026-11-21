@@ -85,7 +85,7 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
 
     public nonisolated init(
         pages: [Page],
-        currentPage: Page?,
+        currentPage: Page,
         presentationStyle: TransitionPresentationStyle = .sheet,
         viewContainer: @escaping @MainActor @Sendable (TabCoordinator<Page>) -> Page.View
     ) {
