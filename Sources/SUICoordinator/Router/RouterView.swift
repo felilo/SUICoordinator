@@ -34,6 +34,7 @@ struct RouterView<C: CoordinatorType>: View {
     private var coordinator: C
     private var viewModel: AnyRouterInternalType<C.Route>? { coordinator.router as? AnyRouterInternalType<C.Route> }
     @State private var popOccurred = false
+    @State private var hasStackAppeared = false
 
     // --------------------------------------------------------------------
     // MARK: Constructor
@@ -105,7 +106,27 @@ struct RouterView<C: CoordinatorType>: View {
     private func navigationStack(rootView: (some View)?) -> some View {
         if let router = viewModel {
             NavigationStack(
-                path: Binding(get: { router.items }, set: { router.items = $0 }),
+                path: Binding(get: { router.items }, set: { newPath in
+                    // A newly created stack can reset itself with an empty path before it
+                    // first appears (e.g. the detail column of a split view after the
+                    // sidebar selection changes). Ignoring that write isn't enough: the
+                    // stack has already reset internally and never re-reads the path. So
+                    // let the reset happen, then put the routes back on the next runloop
+                    // so the stack is rebuilt from them. A user can't pop before the
+                    // stack appears, so this never swallows a real pop.
+                    if !hasStackAppeared, newPath.isEmpty, !router.items.isEmpty {
+                        let saved = router.items
+                        router.items = newPath
+                        DispatchQueue.main.async {
+                            var transaction = Transaction()
+                            transaction.disablesAnimations = true
+                            withTransaction(transaction) { router.items = saved }
+                            popOccurred = false
+                        }
+                        return
+                    }
+                    router.items = newPath
+                }),
                 root: {
                     rootView?
                         .environment(\.coordinator, coordinator)
@@ -117,6 +138,7 @@ struct RouterView<C: CoordinatorType>: View {
                         }
                 })
             .transaction { $0.disablesAnimations = !router.animated }
+            .onAppear { hasStackAppeared = true }
             .onChange(of: router.items) { oldValue, newValue in
                 if newValue.count < oldValue.count { popOccurred = true }
                 onChangeItems()
@@ -132,7 +154,27 @@ struct RouterView<C: CoordinatorType>: View {
     private func navigationStackMacOS(rootView: (some View)?) -> some View {
         if let router = viewModel {
             NavigationStack(
-                path: Binding(get: { router.items }, set: { router.items = $0 }),
+                path: Binding(get: { router.items }, set: { newPath in
+                    // A newly created stack can reset itself with an empty path before it
+                    // first appears (e.g. the detail column of a split view after the
+                    // sidebar selection changes). Ignoring that write isn't enough: the
+                    // stack has already reset internally and never re-reads the path. So
+                    // let the reset happen, then put the routes back on the next runloop
+                    // so the stack is rebuilt from them. A user can't pop before the
+                    // stack appears, so this never swallows a real pop.
+                    if !hasStackAppeared, newPath.isEmpty, !router.items.isEmpty {
+                        let saved = router.items
+                        router.items = newPath
+                        DispatchQueue.main.async {
+                            var transaction = Transaction()
+                            transaction.disablesAnimations = true
+                            withTransaction(transaction) { router.items = saved }
+                            popOccurred = false
+                        }
+                        return
+                    }
+                    router.items = newPath
+                }),
                 root: {
                     addSheetTo(view: rootView)
                         .environment(\.coordinator, coordinator)
@@ -144,6 +186,7 @@ struct RouterView<C: CoordinatorType>: View {
                         }
                 })
             .transaction { $0.disablesAnimations = !router.animated }
+            .onAppear { hasStackAppeared = true }
             .onChange(of: router.items) { oldValue, newValue in
                 if newValue.count < oldValue.count { popOccurred = true }
                 onChangeItems()
