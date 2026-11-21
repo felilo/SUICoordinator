@@ -66,6 +66,7 @@ struct SheetCoordinatorView: ViewModifier {
         let view = item.view()?
             .environment(\.coordinator, item.isCoordinator ? nil : coordinatorType?())
             .asAnyView()
+            .accessibilityAddTraits(.isModal)
             .onDisappear { onDisappear?("\(index)")}
             .sheetCoordinator(
                 coordinator: coordinator,
