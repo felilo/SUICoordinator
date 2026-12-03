@@ -30,11 +30,25 @@ class NavigationActionListDetailViewModel {
     
     let coordinator: HomeCoordinator
     var title: String
+    /// Seconds since the screen was first shown. Lives here (not in the view) so it keeps counting
+    /// and keeps its value when the view is recreated.
+    private(set) var counter = 0
+    
+    @ObservationIgnored
+    private var timerTask: Task<Void, Never>?
     
     init(coordinator: HomeCoordinator, title: String) {
         self.coordinator = coordinator
         self.title = title
+        timerTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                self?.counter += 1
+            }
+        }
     }
+    
+    deinit { timerTask?.cancel() }
     
     func presentSheet() async {
         await coordinator.presentSheet()

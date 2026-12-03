@@ -23,48 +23,81 @@
 //
 
 import SwiftUI
+import SUICoordinator
 
+/// Root screen of the Navigation Hub flow, listing actions that present the example app's other
+/// coordinators (default tab, custom tab, split view, home and navigation action list).
+///
+/// ## Architecture
+/// Like `NavigationActionListView`, this screen has no view model. It reads the current
+/// coordinator from the environment (`\.coordinator`) and casts it to `NavigationHubCoordinatorType`,
+/// so the view depends only on the navigation actions it needs rather than on a concrete coordinator.
 struct CoordinatorActionListView: View {
-    
+
+    /// Whether this view is currently presented modally, injected by SUICoordinator.
     @Environment(\.isPresented) private var isPresented
+
+    /// The type-erased coordinator injected by SUICoordinator through `\.coordinator`.
     @Environment(\.coordinator) var anyCoordinator
-    
+
+    /// `anyCoordinator` viewed as `NavigationHubCoordinatorType`.
+    ///
+    /// `nil` when the injected coordinator does not conform, in which case taps do nothing.
     private var coordinator: NavigationHubCoordinatorType? {
         anyCoordinator as? NavigationHubCoordinatorType
     }
-    
+
+    /// A gray background with action rows grouped into a "Presentation styles" section (detents and
+    /// push, two of the many styles the library supports) and a "Tabs and split views" section
+    /// (default tab, custom tab and split view coordinators). Each row forwards to the coordinator.
+    /// The toolbar's "Finish flow" button finishes the coordinator.
     var body: some View {
         ZStack {
             
             Color.gray.ignoresSafeArea()
             
             List {
-                actionRowButton(title: "Presents Default Tab Coordinator", systemImage: "rectangle.fill.on.rectangle.fill") {
-                    await coordinator?.presentDefaultTabCoordinator()
-                }
-                
-                actionRowButton(title: "Presents Custom Tab Coordinator", systemImage: "square.grid.2x2.fill") {
-                    await coordinator?.presentCustomTabCoordinator()
+                Section {
+                    ActionRow(title: "Presents Home Coordinator", systemImage: "rectangle.bottomthird.inset.fill") {
+                        await coordinator?.presentHomeCoordinator()
+                    }
+
+                    ActionRow(title: "Presents Coordinator with push navigation", systemImage: "rectangle.bottomthird.inset.fill") {
+                        await coordinator?.presentHomeCoordinatorWithCustomNavigation()
+                    }
+
+                    ActionRow(title: "Presents Navigation Action List", systemImage: "list.bullet.rectangle.fill") {
+                        await coordinator?.presentNavigationActionList()
+                    }
+                } header: {
+                    ActionSectionHeader(
+                        title: "Presentation styles",
+                        description: "A coordinator flow is open to any kind of presentation: push, sheet, detents, fullscreen, hero transitions or your own custom style. These examples show only detents and push."
+                    )
                 }
 
-                actionRowButton(title: "Presents Split View Coordinator", systemImage: "sidebar.left") {
-                    await coordinator?.presentSplitViewCoordinator()
-                }
-                
-                actionRowButton(title: "Presents Home Coordinator", systemImage: "rectangle.bottomthird.inset.fill") {
-                    await coordinator?.presentHomeCoordinator()
-                }
-                
-                actionRowButton(title: "Presents Coordinator with push navigation", systemImage: "rectangle.bottomthird.inset.fill") {
-                    await coordinator?.presentHomeCoordinatorWithCustomNavigation()
-                }
+                Section {
+                    ActionRow(title: "Presents Default Tab Coordinator", systemImage: "rectangle.fill.on.rectangle.fill") {
+                        await coordinator?.presentDefaultTabCoordinator()
+                    }
 
-                actionRowButton(title: "Presents Navigation Action List", systemImage: "list.bullet.rectangle.fill") {
-                    await coordinator?.presentNavigationActionList()
+                    ActionRow(title: "Presents Custom Tab Coordinator", systemImage: "square.grid.2x2.fill") {
+                        await coordinator?.presentCustomTabCoordinator()
+                    }
+
+                    ActionRow(title: "Presents Split View Coordinator", systemImage: "sidebar.left") {
+                        await coordinator?.presentSplitViewCoordinator()
+                    }
+                } header: {
+                    ActionSectionHeader(
+                        title: "Tabs and split views",
+                        description: "Coordinators work with any container UI, such as a default TabView, a custom tab bar or a split view, and each flow keeps managing its own navigation. These examples are presented fullscreen and as a sheet, but any presentation kind works."
+                    )
                 }
             }
+            .scrollContentBackground(.hidden)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button {
                         Task { await coordinator?.finish() }
                     } label: {
@@ -74,54 +107,7 @@ struct CoordinatorActionListView: View {
                 }
             }
             .navigationTitle("Coordinators List")
-            .listStyle(.plain)
         }
-    }
-    
-    @ViewBuilder
-    private func actionRowButton(
-        title: String,
-        systemImage: String,
-        action: @escaping () async -> Void
-    ) -> some View {
-        Button {
-            runAction(action)
-        } label: {
-            HStack(spacing: 16) {
-                Image(systemName: systemImage)
-                    .font(.title2.weight(.medium))
-                    .foregroundColor(.blue)
-                    .frame(width: 30)
-                
-                Text(title)
-                    .font(.headline)
-                    .foregroundColor(.white)
-                
-                Spacer()
-                
-                Image(systemName: "chevron.right")
-                    .font(.body.weight(.semibold))
-                    .foregroundColor(Color(white: 0.7))
-            }
-        }
-        .contentShape(Rectangle())
-        .padding(.all, 8)
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 12)
-                .shadow(
-                    color: Color.black.opacity(0.5),
-                    radius: 5,
-                    x: 0,
-                    y: 4
-                )
-                .padding(.vertical, 8)
-                .padding(.horizontal, 16)
-        )
-        .listRowSeparator(.hidden)
-    }
-    
-    private func runAction(_ action: (() async -> Void)?) {
-        Task { await action?() }
     }
 }
 

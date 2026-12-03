@@ -26,18 +26,14 @@
 import SwiftUI
 import SUICoordinator
 
-/// A macOS split layout: a sidebar `List` next to a `ZStack` of every page.
+/// A macOS split layout: a sidebar `List` next to the selected page.
 ///
-/// On macOS none of the system sidebar containers keeps the pages' navigation stacks (known
-/// SwiftUI behavior): `NavigationSplitView` resets the detail's stack or merges the stacks into
-/// one column, and `TabView` with `.sidebarAdaptable` destroys a tab's pushed screens. Here every
-/// page's coordinator view stays in the hierarchy and only the selected one is visible and
-/// hit-testable, so each page keeps its own stack and the state of its pushed screens, like a
-/// default `TabView` does.
-///
-/// A hidden page would still add its toolbar items to the presenting window or sheet, so each
-/// page is told whether it is the active one (`isPageActive`). Screens declare their toolbar with
-/// `pageToolbar`, which shows the items only while the page is active.
+/// On macOS the system sidebar containers lose a page's navigation stack: `NavigationSplitView`
+/// resets the detail's stack, and `TabView` with `.sidebarAdaptable` destroys a tab's pushed
+/// screens. Here only the selected page is attached, so its stack and its toolbar are the real
+/// ones. The pages' navigation paths live in their routers, so they survive switching pages. State
+/// that a screen needs to keep must live outside the view (for example in a view model owned by
+/// the coordinator), because a page's views are recreated when it is selected again.
 struct MacSplitContainer: View {
 
     // ---------------------------------------------------------------------
@@ -67,27 +63,19 @@ struct MacSplitContainer: View {
     // ---------------------------------------------------------------------
 
     var body: some View {
-        HStack(spacing: 0) {
+        MacSplitLayout {
             List(selection: $dataSource.currentPage) {
                 ForEach(dataSource.pages, id: \.id) { page in
                     Label(title: { page.dataSource.title }, icon: { page.dataSource.icon })
                         .tag(page)
                 }
             }
-            .listStyle(.sidebar)
-            .frame(minWidth: 100, idealWidth: 100, maxWidth: 200)
-
-            Divider()
-
+        } detail: {
             ZStack {
                 ForEach(dataSource.pages, id: \.id) { page in
-                    if let coordinator = dataSource.getCoordinator(with: page) {
-                        let isSelected = dataSource.currentPage?.id == page.id
+                    if dataSource.currentPage?.id == page.id,
+                       let coordinator = dataSource.getCoordinator(with: page) {
                         coordinator.viewAsAnyView()
-                            .environment(\.isPageActive, isSelected)
-                            .opacity(isSelected ? 1 : 0)
-                            .allowsHitTesting(isSelected)
-                            .accessibilityHidden(!isSelected)
                     }
                 }
 
@@ -95,9 +83,80 @@ struct MacSplitContainer: View {
                     ContentUnavailableView("Select a section", systemImage: "sidebar.left")
                 }
             }
-            .frame(minWidth: 300, maxHeight: 400)
         }
         .presentationSizing(.page)
     }
+}
+
+/// The chrome of the split layout: a sidebar next to a detail area. Kept separate from the
+/// coordinator so its look can be previewed without waiting for the coordinators to start.
+private struct MacSplitLayout<Sidebar: View, Detail: View>: View {
+
+    /// Width of the sidebar.
+    static var sidebarWidth: CGFloat { 200 }
+
+    let sidebar: Sidebar
+    let detail: Detail
+
+    init(@ViewBuilder sidebar: () -> Sidebar, @ViewBuilder detail: () -> Detail) {
+        self.sidebar = sidebar()
+        self.detail = detail()
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            sidebar
+                .listStyle(.sidebar)
+                .frame(width: Self.sidebarWidth)
+
+            Divider()
+
+            // Like a split view's detail column, the page's background runs under the toolbar while its
+            // content stays below it: the top safe area is ignored, then given back as padding.
+            detail
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        }
+    }
+}
+
+#Preview {
+    MacSplitContainer(dataSource: SplitViewCoordinator(currentPage: .hub))
+        .frame(width: 600, height: 400)
+}
+
+
+#Preview {
+    // The coordinator pushes a screen in Home after 0.3 seconds, so the toolbar shows the back button.
+    MacSplitContainer(dataSource: SplitViewCoordinator())
+        .frame(width: 900, height: 450)
+}
+
+/// A pushed screen with toolbar items inside the layout, available immediately (no coordinators),
+/// to check how the navigation bar looks.
+#Preview("Layout with a pushed screen") {
+    MacSplitLayout {
+        List(selection: .constant("Home")) {
+            Label("Home", systemImage: "house.fill").tag("Home")
+            Label("Hub", systemImage: "network").tag("Hub")
+        }
+    } detail: {
+        NavigationStack(path: .constant([1])) {
+            Color.clear
+                .navigationDestination(for: Int.self) { _ in
+                    ZStack {
+                        Color.indigo.opacity(0.6).ignoresSafeArea()
+                        List {
+                            ForEach(["Navigate To PushView", "Presents SheetView", "Close View"], id: \.self) {
+                                Text($0).padding(8)
+                            }
+                        }
+                        .scrollContentBackground(.hidden)
+                    }
+                    .navigationTitle("Hello, PushView! 1")
+                    .toolbar { ToolbarItemGroup { Text("Counter: 6") } }
+                }
+        }
+    }
+    .frame(width: 900, height: 450)
 }
 #endif

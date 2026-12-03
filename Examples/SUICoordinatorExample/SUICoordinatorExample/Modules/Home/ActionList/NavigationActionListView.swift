@@ -24,10 +24,18 @@
 
 import SwiftUI
 
+/// Root screen of the Home flow, listing actions that exercise the coordinator's navigation API
+/// (push, sheet, fullscreen, detents, custom presentation, tab coordinator and finish).
+///
+/// ## Architecture
+/// Unlike `NavigationActionListDetailView`, this screen has no view model. It reads the current
+/// coordinator from the environment (`\.coordinator`) and casts it to `ActionListCoordinatorType`,
+/// so the view depends only on the navigation actions it needs rather than on a concrete coordinator.
 struct NavigationActionListView: View {
-    
-    @Environment(\.coordinator) var anyCoodinator
-    
+
+    /// The type-erased coordinator injected by SUICoordinator through `\.coordinator`.
+    @Environment(\.coordinator) var anyCoordinator
+
     /// Badge setter injected by `DefaultTabView` via `\.setTabBadge`.
     ///
     /// `nil` when this view is not inside a `DefaultTabView` tab bar.
@@ -37,44 +45,66 @@ struct NavigationActionListView: View {
     /// ```
     @Environment(\.setTabBadge) private var setTabBadge
     
+    /// `anyCoordinator` viewed as `ActionListCoordinatorType`.
+    ///
+    /// `nil` when the injected coordinator does not conform, in which case taps do nothing.
     private var coordinator: ActionListCoordinatorType? {
-        anyCoodinator as? ActionListCoordinatorType
+        anyCoordinator as? ActionListCoordinatorType
     }
-    
+
+    /// A gray background with a list of action rows, each forwarding to the coordinator, grouped
+    /// into a "Navigation" section (push, sheet, fullscreen, detents, custom presentation) and a
+    /// "Coordinators" section (tab coordinator). The toolbar's "Finish flow" button finishes the
+    /// coordinator.
     var body: some View {
         ZStack {
             Color.gray.ignoresSafeArea()
             
             List {
-                actionRowButton(title: "Push NavigationView", systemImage: "arrow.forward.square.fill") {
-                    setTabBadge?(("10", .first))
-                    await coordinator?.navigateToPushView()
-                }
-                .accessibilityIdentifier("btn_pushNavigationView")
+                Section {
+                    ActionRow(title: "Push NavigationView", systemImage: "arrow.forward.square.fill") {
+                        setTabBadge?(("10", .first))
+                        await coordinator?.navigateToPushView()
+                    }
+                    .accessibilityIdentifier("btn_pushNavigationView")
 
-                actionRowButton(title: "Presents SheetView", systemImage: "rectangle.bottomthird.inset.fill") {
-                    await coordinator?.presentSheet()
+                    ActionRow(title: "Presents SheetView", systemImage: "rectangle.bottomthird.inset.fill") {
+                        await coordinator?.presentSheet()
+                    }
+                    .accessibilityIdentifier("btn_presentsSheetView")
+
+                    ActionRow(title: "Presents FullscreenView", systemImage: "rectangle.fill.on.rectangle.fill") {
+                        await coordinator?.presentFullscreen()
+                    }
+
+                    ActionRow(title: "Presents DetentsView", systemImage: "rectangle.split.2x1.fill") {
+                        await coordinator?.presentDetents()
+                    }
+
+                    ActionRow(title: "Present with Custom Presentation", systemImage: "sparkles.rectangle.stack.fill") {
+                        await coordinator?.presentViewWithCustomPresentation()
+                    }
+                } header: {
+                    ActionSectionHeader(
+                        title: "Navigation",
+                        description: "The library is open to any kind of navigation or presentation: push, sheet, fullscreen, detents, hero transitions or your own custom style. These examples show only some of them."
+                    )
                 }
-                .accessibilityIdentifier("btn_presentsSheetView")
-                
-                actionRowButton(title: "Presents FullscreenView", systemImage: "rectangle.fill.on.rectangle.fill") {
-                    await coordinator?.presentFullscreen()
-                }
-                
-                actionRowButton(title: "Presents DetentsView", systemImage: "rectangle.split.2x1.fill") {
-                    await coordinator?.presentDetents()
-                }
-                
-                actionRowButton(title: "Present with Custom Presentation", systemImage: "sparkles.rectangle.stack.fill") {
-                    await coordinator?.presentViewWithCustomPresentation()
-                }
-                
-                actionRowButton(title: "Presents Tab view Coordinator", systemImage: "square.grid.2x2.fill") {
-                    await coordinator?.presentCustomTabCoordinator()
+
+                Section {
+                    ActionRow(title: "Presents Tab view Coordinator", systemImage: "square.grid.2x2.fill") {
+                        await coordinator?.presentCustomTabCoordinator()
+                    }
+                } header: {
+                    ActionSectionHeader(
+                        title: "Coordinators",
+                        description: "A whole flow can be encapsulated in its own coordinator and presented from any view, with any presentation kind, built-in or custom. Here a tab coordinator is presented, but any container UI works."
+                    )
                 }
             }
+            .scrollContentBackground(.hidden)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .confirmationAction) {
                     Button {
                         Task { await coordinator?.finish() }
                     } label: {
@@ -84,51 +114,7 @@ struct NavigationActionListView: View {
                 }
             }
             .navigationTitle("Navigation Action List")
-            .listStyle(.plain)
         }
-    }
-    
-    @ViewBuilder
-    private func actionRowButton(
-        title: String,
-        systemImage: String,
-        action: @escaping () async -> Void
-    ) -> some View {
-
-        Button {
-            Task { await action() }
-        } label: {
-            HStack(spacing: 16) {
-                Image(systemName: systemImage)
-                    .font(.title2.weight(.medium))
-                    .foregroundColor(.blue)
-                    .frame(width: 30)
-                
-                Text(title)
-                    .font(.headline)
-                    .foregroundColor(.white)
-                
-                Spacer()
-                
-                Image(systemName: "chevron.right")
-                    .font(.body.weight(.semibold))
-                    .foregroundColor(Color(white: 0.7))
-            }
-        }
-        .contentShape(Rectangle())
-        .padding(.all, 8)
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 12)
-                .shadow(
-                    color: Color.black.opacity(0.5),
-                    radius: 5,
-                    x: 0,
-                    y: 4
-                )
-                .padding(.vertical, 8)
-                .padding(.horizontal, 16)
-        )
-        .listRowSeparator(.hidden)
     }
 }
 

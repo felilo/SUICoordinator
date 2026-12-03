@@ -161,7 +161,7 @@ struct CustomTabView: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(isSelected ? Color(.systemBackground) : Color.clear, in: Capsule())
+            .background(isSelected ? Color(.gray) : Color.clear, in: Capsule())
             // Animates only the button visuals (tint + inner pill) — not the content swap.
             .animation(.snappy(duration: 0.25), value: dataSource.currentPage)
         }

@@ -26,8 +26,9 @@ import SwiftUI
 
 /// A styled, tappable row for the example app's action lists.
 ///
-/// Place it directly inside a `List`. It renders an optional leading icon, a headline title and a
-/// trailing chevron on a rounded, shadowed card with the row separator hidden.
+/// Place it directly inside a `List`. It renders an optional leading icon, a headline title and an
+/// optional trailing icon (a chevron by default) on a rounded, shadowed card with the row separator
+/// hidden.
 ///
 /// The action is `async` and is run inside a `Task` on tap, so callers can pass coordinator or
 /// view model calls directly:
@@ -47,6 +48,9 @@ struct ActionRow: View {
     /// SF Symbol name shown at the leading edge, or `nil` to omit the icon.
     private let systemImage: String?
 
+    /// SF Symbol name shown at the trailing edge, or `nil` to omit the icon.
+    private let trailingSystemImage: String?
+
     /// Async closure executed on tap.
     private let action: () async -> Void
 
@@ -55,14 +59,18 @@ struct ActionRow: View {
     /// - Parameters:
     ///   - title: Text displayed in the row.
     ///   - systemImage: SF Symbol name shown at the leading edge. Defaults to `nil` (no icon).
+    ///   - trailingSystemImage: SF Symbol name shown at the trailing edge. Defaults to
+    ///     `"chevron.right"`; pass `nil` to hide it.
     ///   - action: Async closure executed on tap.
     init(
         title: String,
         systemImage: String? = nil,
+        trailingSystemImage: String? = "chevron.right",
         action: @escaping () async -> Void
     ) {
         self.title = title
         self.systemImage = systemImage
+        self.trailingSystemImage = trailingSystemImage
         self.action = action
     }
 
@@ -78,7 +86,7 @@ struct ActionRow: View {
         .listRowSeparator(.hidden)
     }
 
-    /// The row content: an optional leading icon, a headline title, a spacer, and a trailing chevron.
+    /// The row content: an optional leading icon, a headline title, a spacer, and an optional trailing icon.
     private var label: some View {
         HStack(spacing: 16) {
             if let systemImage {
@@ -94,9 +102,11 @@ struct ActionRow: View {
 
             Spacer()
 
-            Image(systemName: "chevron.right")
-                .font(.body.weight(.semibold))
-                .foregroundColor(Color(white: 0.7))
+            if let trailingSystemImage {
+                Image(systemName: trailingSystemImage)
+                    .font(.body.weight(.semibold))
+                    .foregroundColor(Color(white: 0.7))
+            }
         }
     }
 
@@ -118,6 +128,8 @@ struct ActionRow: View {
     List {
         ActionRow(title: "With icon", systemImage: "sparkles") {}
         ActionRow(title: "Without icon") {}
+        ActionRow(title: "Custom trailing", systemImage: "sparkles", trailingSystemImage: "arrow.up.right") {}
+        ActionRow(title: "No trailing", trailingSystemImage: nil) {}
     }
     .listStyle(.plain)
     .background(Color.gray)
