@@ -34,7 +34,6 @@ struct RouterView<C: CoordinatorType>: View {
     private var coordinator: C
     private var viewModel: AnyRouterInternalType<C.Route>? { coordinator.router as? AnyRouterInternalType<C.Route> }
     @State private var popOccurred = false
-    @State private var hasStackAppeared = false
 
     // --------------------------------------------------------------------
     // MARK: Constructor
@@ -118,7 +117,6 @@ struct RouterView<C: CoordinatorType>: View {
                         }
                 })
             .transaction { $0.disablesAnimations = !router.animated }
-            .onAppear { hasStackAppeared = true }
             .onChange(of: router.items) { oldValue, newValue in
                 if newValue.count < oldValue.count { popOccurred = true }
                 onChangeItems()
@@ -146,7 +144,6 @@ struct RouterView<C: CoordinatorType>: View {
                         }
                 })
             .transaction { $0.disablesAnimations = !router.animated }
-            .onAppear { hasStackAppeared = true }
             .onChange(of: router.items) { oldValue, newValue in
                 if newValue.count < oldValue.count { popOccurred = true }
                 onChangeItems()
@@ -171,18 +168,6 @@ struct RouterView<C: CoordinatorType>: View {
     /// main actor so the stack is rebuilt from them. A user can't pop before the stack
     /// appears, so this never swallows a real pop.
     private func updateItems(of router: AnyRouterInternalType<C.Route>, with newPath: [C.Route]) {
-        guard !hasStackAppeared, newPath.isEmpty, !router.items.isEmpty else {
-            router.items = newPath
-            return
-        }
-
-        let saved = router.items
         router.items = newPath
-        Task { @MainActor in
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { router.items = saved }
-            popOccurred = false
-        }
     }
 }
