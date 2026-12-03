@@ -24,23 +24,55 @@
 
 import SwiftUI
 
+/// Detail screen of the Home flow, showing a list of actions that exercise the coordinator's
+/// navigation API (push, sheet, fullscreen, detents, custom presentation, close, restart, finish).
+///
+/// ## Architecture: MVVM
+/// This screen follows the **MVVM** (Model–View–ViewModel) pattern:
+/// - **View** (`NavigationActionListDetailView`): purely declarative UI. It renders state and
+///   forwards user taps to the view model; it contains no navigation logic and never talks to
+///   the coordinator directly.
+/// - **ViewModel** (`NavigationActionListDetailViewModel`): an `@MainActor @Observable` class
+///   that owns the screen state (`title`, `counter`) and exposes one `async` method per action.
+///   Each method delegates to the `HomeCoordinator`, which is the only place that decides *how*
+///   to navigate.
+/// - **Coordinator** (`HomeCoordinator`): injected into the view model, keeping navigation
+///   concerns out of the view layer.
+///
+/// The view owns its view model through `@State`, so the view model keeps its identity (and
+/// its running `counter`) across view re-evaluations. SwiftUI's Observation framework refreshes
+/// the view whenever a property it reads from the view model changes.
+///
+/// ## Environment
+/// When hosted inside a `CustomTabView`, the view also reads `\.setCustomTabBadge` to update
+/// tab badges; this is a UI-only concern, so it stays in the view.
+///
+/// - Parameters (init):
+///   - coordinator: The `HomeCoordinator` handed to the view model to perform navigation.
+///   - title: Text shown as the navigation title.
 struct NavigationActionListDetailView: View {
+    /// The screen's view model (MVVM). Owned via `@State` so it survives view re-evaluations
+    /// and keeps the running `counter`.
     @State private var viewModel: NavigationActionListDetailViewModel
-    @State private var counter = 0
-    @State private var bgColor: Color = Self.randomColor()
-    
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    /// Random background color, generated once per view instance to make each pushed screen
+    /// visually distinguishable in the navigation stack.
+    private let backgroundColor: Color = Self.makeRandomColor()
     
     /// Badge setter injected by `CustomTabView` via `\.setCustomTabBadge`.
     ///
     /// `nil` when this view is not inside a `CustomTabView` tab bar.
     /// Call it with a `(value: String?, page: MyTabPage)` tuple to update a tab badge:
     /// ```swift
-    /// customTabBadge?(("5", .first))  // shows "5" on the .first tab
+    /// setCustomTabBadge?(("5", .first))  // shows "5" on the .first tab
     /// ```
-    @Environment(\.setCustomTabBadge) var customTabBadge
-    
-    
+    @Environment(\.setCustomTabBadge) var setCustomTabBadge
+
+    /// Creates the view and its view model.
+    ///
+    /// - Parameters:
+    ///   - coordinator: The `HomeCoordinator` the view model delegates navigation to.
+    ///   - title: Text shown as the navigation title.
     init(coordinator: HomeCoordinator, title: String) {
         self._viewModel = .init(wrappedValue: .init(
             coordinator: coordinator,
@@ -48,70 +80,35 @@ struct NavigationActionListDetailView: View {
         ))
     }
     
+    /// A colored background with a list of action rows. Each row calls a view model method;
+    /// the toolbar shows the view model's live `counter`.
     var body: some View {
         ZStack {
-            bgColor.ignoresSafeArea()
+            backgroundColor.ignoresSafeArea()
             
             List {
-                actionRowButton(title: "Navigate To PushView") {
-                    customTabBadge?(("5", .first))
+                ActionRow(title: "Navigate To PushView") {
+                    setCustomTabBadge?(("5", .first))
                     await viewModel.navigateToPushView()
                 }
-                actionRowButton(title: "Presents SheetView") { await viewModel.presentSheet() }
-                actionRowButton(title: "Presents FullscreenView") { await viewModel.presentFullscreen() }
-                actionRowButton(title: "Presents DetentsView") { await viewModel.presentDetentsView() }
-                actionRowButton(title: "Presents View With Custom Presentation") { await viewModel.presentViewWithCustomPresentation() }
-                actionRowButton(title: "Restart Coordinator") { await viewModel.restartCoordinator() }
-                actionRowButton(title: "Close View") { await viewModel.close() }
-                actionRowButton(title: "Finish Coordinator") { await viewModel.finish() }
+                ActionRow(title: "Presents SheetView") { await viewModel.presentSheet() }
+                ActionRow(title: "Presents FullscreenView") { await viewModel.presentFullscreen() }
+                ActionRow(title: "Presents DetentsView") { await viewModel.presentDetentsView() }
+                ActionRow(title: "Presents View With Custom Presentation") { await viewModel.presentViewWithCustomPresentation() }
+                ActionRow(title: "Restart Coordinator") { await viewModel.restartCoordinator() }
+                ActionRow(title: "Close View") { await viewModel.close() }
+                ActionRow(title: "Finish Coordinator") { await viewModel.finish() }
             }
             .scrollContentBackground(.hidden)
             .navigationTitle("\(viewModel.title)")
             .toolbar { ToolbarItemGroup {
-                Text("Counter: \(counter)")
+                Text("Counter: \(viewModel.counter)")
             }}
         }
-        .onReceive(timer) { _ in counter += 1 }
     }
     
-    @ViewBuilder
-    private func actionRowButton(
-        title: String,
-        action: @escaping () async -> Void
-    ) -> some View {
-        
-        Button {
-            Task { await action() }
-        } label: {
-            HStack(spacing: 16) {
-                Text(title)
-                    .font(.headline)
-                    .foregroundColor(.white)
-                
-                Spacer()
-                
-                Image(systemName: "chevron.right")
-                    .font(.body.weight(.semibold))
-                    .foregroundColor(Color(white: 0.7))
-            }
-        }
-        .contentShape(Rectangle())
-        .padding(.all, 8)
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 12)
-                .shadow(
-                    color: Color.black.opacity(0.5),
-                    radius: 5,
-                    x: 0,
-                    y: 2
-                )
-                .padding(.vertical, 8)
-                .padding(.horizontal, 16)
-        )
-        .listRowSeparator(.hidden)
-    }
-    
-    private static func randomColor() -> Color {
+    /// Returns a color with random red, green and blue components.
+    private static func makeRandomColor() -> Color {
         let red = Double.random(in: 0...1)
         let green = Double.random(in: 0...1)
         let blue = Double.random(in: 0...1)

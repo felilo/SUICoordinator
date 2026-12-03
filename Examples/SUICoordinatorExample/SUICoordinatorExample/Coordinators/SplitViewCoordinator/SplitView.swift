@@ -25,55 +25,26 @@
 import SwiftUI
 import SUICoordinator
 
-/// A `NavigationSplitView`-based container for `TabCoordinator`.
-///
-/// This view replaces the standard `TabView` container with a two-column split
-/// layout: the sidebar lists available pages, and the detail column renders the
-/// coordinator view for the currently selected page.
-///
-/// It mirrors the structure of `DefaultTabView` / `CustomTabView` — the only
-/// difference is the shell (`NavigationSplitView` vs `TabView`). All coordinator
-/// lifecycle management, page switching, and child coordinator routing come from
-/// `TabCoordinatorType` for free.
-///
-/// On iPhone, `NavigationSplitView` collapses to a single column. The
-/// `preferredCompactColumn` binding is used to programmatically push to the
-/// detail column when the user taps a sidebar row, and the system back button
-/// automatically returns to the sidebar.
 struct SplitView: View {
     
     // ---------------------------------------------------------------------
     // MARK: Typealiases
     // ---------------------------------------------------------------------
     
-    /// Concrete coordinator type this view is bound to.
-    typealias DataSource = TabCoordinator<SplitViewTabPage>
-    /// Convenience alias for the page type managed by the coordinator.
     typealias Page = DataSource.Page
     
-    // ---------------------------------------------------------------------
-    // MARK: Properties
-    // ---------------------------------------------------------------------
+    /// Concrete coordinator type this view is bound to.
+    typealias DataSource = TabCoordinator<SplitViewTabPage>
     
-    /// The coordinator that owns pages, selection state, and child coordinator routing.
-    @State var dataSource: DataSource
-    /// Tracks the sidebar selection so `List` can apply the standard system
-    /// highlight to the active row.
-    @State private var selectedPage: Page?
-    /// Controls which column is on top when the split view collapses on iPhone.
-    /// Set to `.detail` after a sidebar tap so the detail column is shown.
-    @State private var preferredCompactColumn: NavigationSplitViewColumn = .sidebar
-    /// Used to detect compact (iPhone) vs regular (iPad) size class and adjust
-    /// navigation behaviour accordingly.
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    
-    // ---------------------------------------------------------------------
-    // MARK: Init
-    // ---------------------------------------------------------------------
-    
-    /// Creates a `SplitView` bound to the given coordinator.
+    /// The data source that provides tab coordinator functionality.
     ///
-    /// - Parameter dataSource: The tab coordinator that provides pages and selection state.
+    /// This object manages the pages, current page selection, and badge updates.
+    @State var dataSource: DataSource
+    
+    /// Initializes a new tab view coordinator.
+    ///
+    /// - Parameters:
+    ///   - dataSource: The tab coordinator that provides the data and coordination logic.
     init(dataSource: DataSource) {
         self.dataSource = dataSource
     }
@@ -82,82 +53,78 @@ struct SplitView: View {
     // MARK: View
     // ---------------------------------------------------------------------
     
-    /// The main view body.
-    ///
-    /// Wraps the sidebar and detail columns in a `NavigationSplitView`. On launch,
-    /// pre-selects the coordinator's current page on regular-width devices so the
-    /// detail column is populated immediately without requiring a sidebar tap.
     var body: some View {
-        NavigationSplitView(preferredCompactColumn: $preferredCompactColumn) {
-            sidebarView()
-        } detail: {
-            detailView()
-        }
-        .task {
-            // Pre-select the current page on regular-width devices (iPad) so the
-            // detail column is populated immediately. Skipped on compact (iPhone)
-            // because the split view collapses to a single column and no initial
-            // selection is needed.
-            if horizontalSizeClass != .compact {
-                self.selectedPage = dataSource.currentPage
+        Group {
+            if #available(iOS 18, *) {
+                if #available(iOS 27, *) {
+                    modernTabContainerView()
+                        .defaultTabBarPlacement(.sidebar)
+                }else {
+                    modernTabContainerView()
+                }
+            } else {
+                legacyTabContainerView()
             }
         }
     }
     
     // ---------------------------------------------------------------------
-    // MARK: Helper views
+    // MARK: Helper funcs
     // ---------------------------------------------------------------------
     
-    /// Builds the sidebar column: a `List` of `NavigationLink` rows, one per page.
-    ///
-    /// On regular-width devices the `List(selection:)` binding highlights the active row
-    /// and the `.onChange` handler calls `dataSource.setCurrentPage(_:)` to keep the
-    /// coordinator in sync.
-    ///
-    /// On compact (iPhone) devices the split view collapses to a single column, so
-    /// `.navigationDestination` renders `detailView()` inline and `preferredCompactColumn`
-    /// is pushed to `.detail` after selection to navigate the user forward.
+    /// Renders the tab interface using the pre-iOS 18 `.tabItem` API.
     @ViewBuilder
-    private func sidebarView() -> some View {
-        List(dataSource.pages, id: \.id, selection: $selectedPage) { page in
-            NavigationLink(value: page) {
-                Label { page.dataSource.title }
-                icon: { page.dataSource.icon }
-            }
-        }
-        .listStyle(.sidebar)
-        .navigationTitle("Menu")
-        .navigationDestination(for: Page.self) { _ in
-            // Detail is rendered in the split view's detail column, not here.
-            // This destination is only reached on compact (iPhone) where the
-            // split view acts as a single navigation stack.
-            detailView()
-        }
-        .onChange(of: selectedPage) { _, page in
-            guard let page else { return }
-            dataSource.setCurrentPage(page)
-            if horizontalSizeClass == .compact {
-                preferredCompactColumn = .detail
+    private func legacyTabContainerView() -> some View {
+        TabView(selection: $dataSource.currentPage){
+            ForEach(dataSource.pages, id: \.id) { page in
+                dataSource.getCoordinator(with: page)?.viewAsAnyView()
+                    .tabItem { buildLabelTab(with: page) }
+                    .tag(page)
             }
         }
     }
     
-    /// Renders the detail column for the currently selected page.
-    ///
-    /// Retrieves the coordinator for `dataSource.currentPage` and calls
-    /// `viewAsAnyView()` to display its root view. Falls back to a
-    /// `ContentUnavailableView` prompt when no coordinator is found
-    /// (e.g. before the coordinator has fully started).
+    /// Renders the tab interface using the iOS 18+ `Tab` API.
+    @available(iOS 18, *)
     @ViewBuilder
-    private func detailView() -> some View {
-        if let coordinator = dataSource.getCoordinator(with: dataSource.currentPage) {
-            coordinator.viewAsAnyView()
-        } else {
-            ContentUnavailableView("Select a section", systemImage: "sidebar.left")
+    private func modernTabContainerView() -> some View {
+        TabView(selection: $dataSource.currentPage) {
+            ForEach(dataSource.pages, id: \.id) { page in
+                if let coordinator = dataSource.getCoordinator(with: page) {
+                    Tab(value: page, role: nil) {
+                        coordinator.viewAsAnyView()
+                    } label: {
+                        buildLabelTab(with: page)
+                    }
+                    .customizationID(page.id)
+                }
+            }
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .presentationSizing(.page)
+    }
+    
+    /// Builds the `Label` used for both the legacy `.tabItem` and the iOS 18 `Tab` label closure.
+    ///
+    /// Delegates to `page.dataSource` for the title and icon views, keeping the tab-item
+    /// rendering logic in one place regardless of which API branch is active.
+    private func buildLabelTab(with page: Page) -> some View {
+        Label(title: { page.dataSource.title }, icon: { page.dataSource.icon } )
+    }
+    
+    /// A weak-capturing closure forwarded to the coordinator's `setBadge(for:with:)`.
+    ///
+    /// Captured weakly so the view does not extend the coordinator's lifetime.
+    /// This closure is injected into the environment via `\.setTabBadge` and consumed
+    /// by child views that need to trigger a badge update (e.g. `NavigationActionListView`).
+    private var badgeSetter: (DataSource.BadgeItem) -> Void {
+        { [weak dataSource] item in
+            dataSource?.setBadge(for: item.page, with: item.value)
         }
     }
 }
 
 #Preview {
     SplitView(dataSource: SplitViewCoordinator(currentPage: .hub))
+        .frame(width: 600, height: 400)
 }

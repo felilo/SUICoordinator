@@ -51,25 +51,30 @@ struct SUICoordinatorExampleApp: App {
                 Color.gray.ignoresSafeArea()
                 mainCoordinator.getView()
             }
-                .onReceive(NotificationCenter.default.publisher(for: Notification.Name.PushNotification)) { object in
-                    // Assumes `incomingURL` is accessible or passed via notification's object/userInfo
-                    // For demonstration, let's assume `object.object` contains the URL string
-                    guard let urlString = object.object as? String,
-                          let path = DeepLinkPath(rawValue: urlString) else { return }
-                    Task { @MainActor in
-                        try? await handlePushNotificationDeepLink(path: path, rootCoordinator: mainCoordinator)
-                    }
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name.PushNotification)) { object in
+                // Assumes `incomingURL` is accessible or passed via notification's object/userInfo
+                // For demonstration, let's assume `object.object` contains the URL string
+                guard let urlString = object.object as? String,
+                      let path = DeepLinkPath(rawValue: urlString) else { return }
+                Task { @MainActor in
+                    try? await handlePushNotificationDeepLink(path: path, rootCoordinator: mainCoordinator)
                 }
-                .onOpenURL { incomingURL in
-                    guard let host = URLComponents(url: incomingURL, resolvingAgainstBaseURL: true)?.host,
-                          let path = DeepLinkPath(rawValue: host)
-                    else { return }
-                    
-                    Task { @MainActor in
-                        try? await handlePushNotificationDeepLink(path: path, rootCoordinator: mainCoordinator)
-                    }
+            }
+            .onOpenURL { incomingURL in
+                guard let host = URLComponents(url: incomingURL, resolvingAgainstBaseURL: true)?.host,
+                      let path = DeepLinkPath(rawValue: host)
+                        else { return }
+                
+                Task { @MainActor in
+                    try? await handlePushNotificationDeepLink(path: path, rootCoordinator: mainCoordinator)
                 }
+            }
         }
+    }
+    
+    @MainActor
+    func getCoordinator<T>(_ coordinator: AnyCoordinatorType) -> T? {
+        try? coordinator.getCoordinatorPresented() as? T
     }
     
     /// Defines possible deep link paths for the application.

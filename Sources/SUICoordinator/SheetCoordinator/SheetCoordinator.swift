@@ -61,6 +61,10 @@ final class SheetCoordinator<T> {
     public private(set) var animated: Bool?
     @ObservationIgnored
     private var backUpItems: [Int: String]
+    /// Ids of the sheet items whose content is currently on screen. Kept here, not in the
+    /// view, so it survives the host view being re-created; see `SheetCoordinatorView`.
+    @ObservationIgnored
+    var visibleItemIDs: Set<String> = []
     /// Called when a sheet is removed from the stack (e.g. swiped away by the user).
     /// The argument is the sheet item's `id`.
     @ObservationIgnored

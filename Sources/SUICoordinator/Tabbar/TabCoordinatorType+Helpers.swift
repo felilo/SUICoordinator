@@ -48,10 +48,13 @@ extension TabCoordinatorType {
     /// - Parameters:
     ///   - value: The optional page to set as current. If `nil`, no change will be made.
     ///            The page must exist in the `pages` array and be different from the current page.
-    public func setCurrentPage(_ value: (any TabPage)?) {
-        guard let value, value.position != currentPage.position,
-              let item = pages.first(where: { $0.position == value.position })
-        else { return  }
+    public func setCurrentPage(_ value: Page?) {
+        if let currentPage, value?.id == currentPage.id {
+            return
+        }
+        
+        guard let value, let item = pages.first(where: { $0.id == value.id })
+        else { return }
         
         currentPage = item
     }

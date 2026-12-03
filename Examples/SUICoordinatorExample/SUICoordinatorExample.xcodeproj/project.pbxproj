@@ -3,12 +3,11 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 60;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
 		D9107CFB2B6703D80039F40D /* NavigationActionListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9107CFA2B6703D80039F40D /* NavigationActionListView.swift */; };
-		D91AD1F42D0D0BDC00C0FEAA /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = D91AD1F32D0D0BDC00C0FEAA /* LaunchScreen.storyboard */; };
 		D9204C0C2DE661EF004D632D /* MyTabPageDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9204C0B2DE661EC004D632D /* MyTabPageDataSource.swift */; };
 		D927283B2F5F2560003D5AE5 /* SplitViewTabPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D927283A2F5F2560003D5AE5 /* SplitViewTabPage.swift */; };
 		D927283D2F5F2560003D5AE5 /* SplitViewCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D927283C2F5F2560003D5AE5 /* SplitViewCoordinator.swift */; };
@@ -39,7 +38,6 @@
 
 /* Begin PBXFileReference section */
 		D9107CFA2B6703D80039F40D /* NavigationActionListView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NavigationActionListView.swift; sourceTree = "<group>"; };
-		D91AD1F32D0D0BDC00C0FEAA /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		D91AD1F52D0D0E6200C0FEAA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D9204C0B2DE661EC004D632D /* MyTabPageDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTabPageDataSource.swift; sourceTree = "<group>"; };
 		D927283A2F5F2560003D5AE5 /* SplitViewTabPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitViewTabPage.swift; sourceTree = "<group>"; };
@@ -68,6 +66,10 @@
 		D9B455FB2B643FBD004DD03A /* HomeCoordinator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HomeCoordinator.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		413702FD30C0F6D7008400CD /* Components */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Components; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		D953891A2B643BAD000E3357 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
@@ -85,7 +87,6 @@
 		D91AD1F12D0D0BAD00C0FEAA /* LaunchScreen */ = {
 			isa = PBXGroup;
 			children = (
-				D91AD1F32D0D0BDC00C0FEAA /* LaunchScreen.storyboard */,
 			);
 			path = LaunchScreen;
 			sourceTree = "<group>";
@@ -122,6 +123,7 @@
 			isa = PBXGroup;
 			children = (
 				D91AD1F52D0D0E6200C0FEAA /* Info.plist */,
+				413702FD30C0F6D7008400CD /* Components */,
 				D9B455CE2B643FBD004DD03A /* App */,
 				D9B455EC2B643FBD004DD03A /* Coordinators */,
 				D9B455D12B643FBD004DD03A /* Modules */,
@@ -299,6 +301,9 @@
 			);
 			dependencies = (
 			);
+			fileSystemSynchronizedGroups = (
+				413702FD30C0F6D7008400CD /* Components */,
+			);
 			name = SUICoordinatorExample;
 			packageProductDependencies = (
 				D9857C342F50C08200354EB0 /* SUICoordinator */,
@@ -350,7 +355,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D91AD1F42D0D0BDC00C0FEAA /* LaunchScreen.storyboard in Resources */,
 				D95389282B643BAE000E3357 /* Preview Assets.xcassets in Resources */,
 				D95389252B643BAE000E3357 /* Assets.xcassets in Resources */,
 			);
@@ -522,6 +526,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"SUICoordinatorExample/Preview Content\"";
 				DEVELOPMENT_TEAM = V2N6VV2M54;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SUICoordinatorExample/Info.plist;
@@ -535,11 +542,13 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = afl.SUICoordinatorExample;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				REGISTER_APP_GROUPS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -559,6 +568,9 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"SUICoordinatorExample/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SUICoordinatorExample/Info.plist;
@@ -572,12 +584,14 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = afl.SUICoordinatorExample;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "Developer Wildcard";
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				REGISTER_APP_GROUPS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;

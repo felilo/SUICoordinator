@@ -56,13 +56,16 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
     /// which Swift permits writing from a `nonisolated` context.
     @ObservationIgnored private let _presentationStyle: TransitionPresentationStyle
     @ObservationIgnored private let _initialPages: [Page]
-    @ObservationIgnored private let _initialCurrentPage: Page
+    @ObservationIgnored private let _initialCurrentPage: Page?
     @ObservationIgnored private let _viewContainer: @MainActor @Sendable (TabCoordinator<Page>) -> Page.View
     private let (stream, continuation) = AsyncStream.makeStream(of: (String?, Page).self)
 
     // Mutable current-page is the only `var` that needs @MainActor isolation.
     // It is stored separately so `nonisolated init` never touches it.
     private var _currentPage: Page?
+    /// `true` once `currentPage` has been assigned. Lets an explicit `nil` stay `nil`
+    /// instead of falling back to the initial page.
+    @ObservationIgnored private var hasAssignedCurrentPage = false
 
     // ---------------------------------------------------------
     // MARK: TabCoordinatorType computed wrappers
@@ -70,9 +73,16 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
 
     
 
-    public var currentPage: Page {
-        get { _currentPage ?? _initialCurrentPage }
-        set { _currentPage = newValue }
+    public var currentPage: Page? {
+        get {
+            // Always read `_currentPage` so observers register, even before the first assignment.
+            let value = _currentPage
+            return hasAssignedCurrentPage ? value : _initialCurrentPage
+        }
+        set {
+            _currentPage = newValue
+            hasAssignedCurrentPage = true
+        }
     }
 
     public var viewContainer: @MainActor @Sendable (TabCoordinator<Page>) -> Page.View {
@@ -121,8 +131,10 @@ open class TabCoordinator<Page: TabPage>: TabCoordinatable {
     }
 
     open func getCoordinatorSelected() throws -> AnyCoordinatorType {
-        guard let index = children.firstIndex(where: { $0.tagId == "\(currentPage.id)" })
-        else { throw TabCoordinatorError.coordinatorSelected }
+        guard let currentPage, let index = children.firstIndex(where: { $0.tagId == "\(currentPage.id)" })
+        else {
+            throw TabCoordinatorError.coordinatorSelected
+        }
         return children[index]
     }
 
