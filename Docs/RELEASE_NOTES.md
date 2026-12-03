@@ -1,3 +1,34 @@
+# Release Notes — v1.6.0
+
+## Breaking Changes
+
+### `TabCoordinatorType.currentPage` is now optional
+`currentPage` changed from `Page` to `Page?`, so a tab coordinator can represent "no tab selected". An explicitly assigned `nil` is now preserved instead of falling back to the initial page. `getCoordinatorSelected()` throws `TabCoordinatorError.coordinatorSelected` when `currentPage` is `nil`. Custom `TabCoordinatorType` conformances and code reading `currentPage` must handle the optional.
+
+### `setCurrentPage(_:)` signature and matching
+`setCurrentPage` now takes `Page?` instead of `(any TabPage)?` and matches pages by `id` instead of `position`. Passing the page that is already current is a no-op.
+
+## New Features
+
+### macOS support in `RouterView`
+`RouterView` now has a dedicated `NavigationStack` variant for macOS that attaches the sheet coordinator to the root and to each pushed destination, so sheets presented from pushed screens work on macOS.
+
+## Bug Fixes
+
+### Coordinator environment injection
+`\.coordinator` is now injected on the `NavigationStack` root and on every navigation destination. Previously, screens pushed onto the stack could miss the coordinator in their environment.
+
+### Retain cycle between sheets and coordinator
+`coordinatorType` is now passed to the sheet coordinator view as a closure with a weak capture instead of a strong reference, so presented sheets no longer keep the coordinator alive.
+
+### `topCoordinator` resolves the deepest coordinator of the selected tab
+When the top coordinator is a `TabCoordinator`, the lookup now continues through `getDeepCoordinator` from the selected tab's coordinator, so it reaches the deepest active coordinator inside that tab. Applies to both `SUICoordinator` and `SUICoordinator16`.
+
+### Sheet no longer dismissed by a transient disappear
+SwiftUI can report a disappear immediately followed by an appear for sheet content that is still presented (for example a coordinator sheet presented from a split view inside a full-screen cover). That was treated as a dismissal and removed the sheet. The disappear is now deferred by one hop and dropped if the content has reappeared.
+
+---
+
 # Release Notes — v1.5.0
 
 ## Bug Fixes
