@@ -59,3 +59,20 @@ struct ClearBackgroundViewModifier: ViewModifier {
         }
     }
 }
+
+
+struct PresentationSizingPagePortingModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        
+#if os(macOS)
+        if #available(macOS 15.0, *) {
+            content
+                .presentationSizing(.page)
+        } else {
+            content
+        }
+#else
+        content
+#endif
+    }
+}

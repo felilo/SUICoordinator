@@ -42,4 +42,9 @@ public extension View {
     func clearModalBackground(_ isEnabled: Bool = true) -> some View {
         modifier(ClearBackgroundViewModifier(condition: isEnabled))
     }
+    
+    @ViewBuilder
+    func presentationSizingPagePorting() -> some View {
+        modifier(PresentationSizingPagePortingModifier())
+    }
 }
