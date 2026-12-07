@@ -72,3 +72,13 @@ public protocol RoutePresentationType: SCHashable {
     /// Supported values include `.push` (navigation stack), `.sheet` (modal), `.fullScreenCover`, etc.
     nonisolated var presentationStyle: TransitionPresentationStyle { get }
 }
+
+public extension RoutePresentationType {
+    nonisolated var isMacOS: Bool {
+#if os(macOS)
+        return true
+#else
+        return false
+#endif
+    }
+}
