@@ -166,6 +166,17 @@ public struct SheetView<Content: View, T: SheetItemType>: View {
         index: Int,
         onDismiss: ActionClosure?
     ) -> some View {
+#if os(macOS)
+        sheetContainer(
+            item: item,
+            animated: animated,
+            index: index,
+            onDismiss: onDismiss,
+            content: {
+                content(index, $0).presentationSizingPagePorting()
+            }
+        )
+#else
         fullScreenContainer(
             item: item,
             animated: animated,
@@ -173,6 +184,7 @@ public struct SheetView<Content: View, T: SheetItemType>: View {
             onDismiss: onDismiss,
             content: { content(index, $0) }
         )
+#endif
     }
     
     // ---------------------------------------------------------
